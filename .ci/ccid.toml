@@ -1,0 +1,17 @@
+schema = 1
+project = "cfgj"
+
+[checks.rust]
+kind = "cargo"
+actions = ["fmt", "test", "clippy"]
+all_targets = true
+
+[render]
+render_schema = 3
+
+[jobs.verify]
+scheduler = "forgejo"
+runs_on = "linux"
+checks = ["rust"]
+workflow = "ci"
+command = ["bash", ".ci/run-cached.sh"]
