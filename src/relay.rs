@@ -143,7 +143,7 @@ impl fmt::Debug for ForgejoRelay {
 }
 
 impl ForgejoRelay {
-    /// `base` is the forge URL, for example `https://forge.corbet.ch`.
+    /// `base` is the forge URL, for example `https://forge.example.org`.
     pub fn new(base: &str, token: &Token) -> Result<Self> {
         let url = base
             .parse()

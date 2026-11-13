@@ -22,14 +22,14 @@ fn ok(code: u16, f: &str) -> ResponseTemplate {
 async fn server() -> (MockServer, ForgejoRelay, Repo) {
     let s = MockServer::start().await;
     let r = ForgejoRelay::new(&s.uri(), &Token::new(TOKEN)).unwrap();
-    (s, r, Repo::parse("corbet-cid/demo").unwrap())
+    (s, r, Repo::parse("example-cid/demo").unwrap())
 }
 
 #[tokio::test]
 async fn issue_create_sends_the_token_and_body() {
     let (s, r, repo) = server().await;
     Mock::given(method("POST"))
-        .and(path("/api/v1/repos/corbet-cid/demo/issues"))
+        .and(path("/api/v1/repos/example-cid/demo/issues"))
         .and(header("authorization", format!("token {TOKEN}").as_str()))
         .and(body_partial_json(json!({"title":"Notice","body":"text"})))
         .respond_with(ok(201, "issue_create.json"))
@@ -45,13 +45,13 @@ async fn issue_create_sends_the_token_and_body() {
 async fn notice_is_an_issue_plus_the_contribution_label() {
     let (s, r, repo) = server().await;
     Mock::given(method("POST"))
-        .and(path("/api/v1/repos/corbet-cid/demo/issues"))
+        .and(path("/api/v1/repos/example-cid/demo/issues"))
         .respond_with(ok(201, "issue_create.json"))
         .expect(1)
         .mount(&s)
         .await;
     Mock::given(method("POST"))
-        .and(path("/api/v1/repos/corbet-cid/demo/issues/5/labels"))
+        .and(path("/api/v1/repos/example-cid/demo/issues/5/labels"))
         .and(body_partial_json(json!({"labels":["contribution"]})))
         .respond_with(ok(200, "labels_add.json"))
         .expect(1)
@@ -70,7 +70,7 @@ async fn notice_is_an_issue_plus_the_contribution_label() {
 async fn comment_posts_the_body() {
     let (s, r, repo) = server().await;
     Mock::given(method("POST"))
-        .and(path("/api/v1/repos/corbet-cid/demo/issues/5/comments"))
+        .and(path("/api/v1/repos/example-cid/demo/issues/5/comments"))
         .and(body_partial_json(json!({"body":"Credited note"})))
         .respond_with(ok(201, "comment_create.json"))
         .expect(1)
@@ -83,7 +83,7 @@ async fn comment_posts_the_body() {
 async fn issue_close_patches_the_state() {
     let (s, r, repo) = server().await;
     Mock::given(method("PATCH"))
-        .and(path("/api/v1/repos/corbet-cid/demo/issues/5"))
+        .and(path("/api/v1/repos/example-cid/demo/issues/5"))
         .and(body_partial_json(json!({"state":"closed"})))
         .respond_with(ok(201, "issue_closed.json"))
         .expect(1)
@@ -97,7 +97,7 @@ async fn workflow_dispatch_posts_ref_and_inputs() {
     let (s, r, repo) = server().await;
     Mock::given(method("POST"))
         .and(path(
-            "/api/v1/repos/corbet-cid/demo/actions/workflows/relay.yml/dispatches",
+            "/api/v1/repos/example-cid/demo/actions/workflows/relay.yml/dispatches",
         ))
         .and(body_partial_json(
             json!({"ref":"main","inputs":{"origin":"gl-12"}}),
@@ -132,7 +132,7 @@ async fn the_token_is_never_printed() {
     let (s, r, repo) = server().await;
     assert!(!format!("{:?} {:?}", Token::new(TOKEN), r).contains(TOKEN));
     Mock::given(method("POST"))
-        .and(path("/api/v1/repos/corbet-cid/demo/issues"))
+        .and(path("/api/v1/repos/example-cid/demo/issues"))
         .respond_with(ok(401, "error_401.json"))
         .mount(&s)
         .await;

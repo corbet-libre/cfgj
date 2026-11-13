@@ -3,7 +3,7 @@
 //! single repository. The hook is identified by its URL; its secret is sent
 //! only when the hook is created or changed and is never read back or logged.
 //!
-//! Verified on Forgejo 15.0.9: `ALLOWED_HOST_LIST` on corbet's instance is `*`,
+//! Verified on Forgejo 15.0.9: `ALLOWED_HOST_LIST` on the test instance is `*`,
 //! so cluster and LAN targets are allowed.
 use cfrg::{
     land::{Capability, Support},
@@ -158,7 +158,7 @@ mod tests {
         }
     }
 
-    const URL: &str = "http://cfrg-serve.ci.svc.cluster.local:8080/hook";
+    const URL: &str = "http://cfrg-serve.internal.example:8080/hook";
 
     fn existing(events: Value, active: bool) -> Value {
         json!([{"id": 9, "type": "forgejo", "active": active, "events": events,
@@ -171,7 +171,7 @@ mod tests {
         let report = ensure(
             &mut plan,
             &endpoint(),
-            Scope::Org("corbet-cid"),
+            Scope::Org("example-cid"),
             URL,
             Some("s"),
             false,
@@ -186,7 +186,7 @@ mod tests {
         let report = ensure(
             &mut io,
             &endpoint(),
-            Scope::Org("corbet-cid"),
+            Scope::Org("example-cid"),
             URL,
             Some("s3cret"),
             true,
@@ -196,7 +196,7 @@ mod tests {
         assert_eq!(report["state"], "created");
         assert!(!report.to_string().contains("s3cret"));
         let post = &io.1[1];
-        assert_eq!(post.path, "/api/v1/orgs/corbet-cid/hooks");
+        assert_eq!(post.path, "/api/v1/orgs/example-cid/hooks");
         let body = post.body.as_ref().unwrap();
         assert_eq!(body["config"]["secret"], "s3cret");
         assert_eq!(body["config"]["content_type"], "json");

@@ -8,7 +8,7 @@ use wiremock::matchers::{body_partial_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const TOKEN: &str = "fgj_FIXTURETOKEN000000";
-const I5: &str = "/api/v1/repos/corbet-cid/demo/issues/5";
+const I5: &str = "/api/v1/repos/example-cid/demo/issues/5";
 
 fn fx(name: &str) -> serde_json::Value {
     let p = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -22,7 +22,7 @@ fn ok(code: u16, f: &str) -> ResponseTemplate {
 async fn server() -> (MockServer, ForgejoRelay, Repo) {
     let s = MockServer::start().await;
     let r = ForgejoRelay::new(&s.uri(), &Token::new(TOKEN)).unwrap();
-    (s, r, Repo::parse("corbet-cid/demo").unwrap())
+    (s, r, Repo::parse("example-cid/demo").unwrap())
 }
 
 #[tokio::test]
@@ -42,7 +42,7 @@ async fn read_returns_the_object_with_comments_in_creation_order() {
     let o = r.issue_read(&repo, 5).await.unwrap().expect("found");
     assert_eq!(
         (o.number, o.author.id.as_str(), o.author.login.as_str()),
-        (5, "3001", "julian-corbet")
+        (5, "3001", "maintainer")
     );
     assert_eq!(o.snap.state, Some(IssueState::Closed));
     assert!(o.snap.labels.contains("held") && o.snap.assignees.contains("hubot"));
@@ -99,7 +99,7 @@ async fn edit_sends_the_state_and_label_changes() {
         .mount(&s)
         .await;
     Mock::given(method("GET"))
-        .and(path("/api/v1/repos/corbet-cid/demo/labels"))
+        .and(path("/api/v1/repos/example-cid/demo/labels"))
         .respond_with(
             ResponseTemplate::new(200)
                 .insert_header("x-total-count", "1")
@@ -109,7 +109,7 @@ async fn edit_sends_the_state_and_label_changes() {
         .mount(&s)
         .await;
     Mock::given(method("POST"))
-        .and(path("/api/v1/repos/corbet-cid/demo/labels"))
+        .and(path("/api/v1/repos/example-cid/demo/labels"))
         .and(body_partial_json(json!({"name": "bug"})))
         .respond_with(ResponseTemplate::new(201).set_body_json(json!({"id": 10, "name": "bug"})))
         .expect(1)
@@ -149,7 +149,7 @@ async fn edit_sends_the_state_and_label_changes() {
 #[tokio::test]
 async fn comment_edit_and_delete() {
     let (s, r, repo) = server().await;
-    let c = "/api/v1/repos/corbet-cid/demo/issues/comments";
+    let c = "/api/v1/repos/example-cid/demo/issues/comments";
     Mock::given(method("PATCH"))
         .and(path(format!("{c}/701")))
         .and(body_partial_json(json!({"body": "edited"})))
@@ -188,7 +188,7 @@ async fn comment_edit_and_delete() {
 #[tokio::test]
 async fn issue_delete_treats_404_as_deleted() {
     let (s, r, repo) = server().await;
-    let base = "/api/v1/repos/corbet-cid/demo/issues";
+    let base = "/api/v1/repos/example-cid/demo/issues";
     Mock::given(method("DELETE"))
         .and(path(format!("{base}/5")))
         .respond_with(ResponseTemplate::new(204))
@@ -217,7 +217,7 @@ async fn issue_delete_treats_404_as_deleted() {
 async fn recent_issues_skip_pull_requests_and_find_the_marker() {
     let (s, r, repo) = server().await;
     Mock::given(method("GET"))
-        .and(path("/api/v1/repos/corbet-cid/demo/issues"))
+        .and(path("/api/v1/repos/example-cid/demo/issues"))
         .and(query_param("type", "issues"))
         .and(query_param("state", "all"))
         .respond_with(ok(200, "issues_recent.json"))
@@ -235,9 +235,9 @@ async fn recent_issues_skip_pull_requests_and_find_the_marker() {
 #[tokio::test]
 async fn maintainer_lookup_and_repo_id() {
     let (s, r, repo) = server().await;
-    let perm = |u: &str| format!("/api/v1/repos/corbet-cid/demo/collaborators/{u}/permission");
+    let perm = |u: &str| format!("/api/v1/repos/example-cid/demo/collaborators/{u}/permission");
     Mock::given(method("GET"))
-        .and(path(perm("julian-corbet")))
+        .and(path(perm("maintainer")))
         .respond_with(ok(200, "permission_admin.json"))
         .mount(&s)
         .await;
@@ -251,18 +251,18 @@ async fn maintainer_lookup_and_repo_id() {
         .respond_with(ok(404, "error_404.json"))
         .mount(&s)
         .await;
-    assert!(r.is_maintainer(&repo, "julian-corbet").await.unwrap());
+    assert!(r.is_maintainer(&repo, "maintainer").await.unwrap());
     assert!(!r.is_maintainer(&repo, "hubot").await.unwrap());
     assert!(!r.is_maintainer(&repo, "stranger").await.unwrap());
     Mock::given(method("GET"))
-        .and(path("/api/v1/repos/corbet-cid/demo"))
+        .and(path("/api/v1/repos/example-cid/demo"))
         .respond_with(ok(200, "repo_get.json"))
         .mount(&s)
         .await;
     assert_eq!(r.repo_id(&repo).await.unwrap(), Some(4321));
-    let ghost = Repo::parse("corbet-cid/ghost").unwrap();
+    let ghost = Repo::parse("example-cid/ghost").unwrap();
     Mock::given(method("GET"))
-        .and(path("/api/v1/repos/corbet-cid/ghost"))
+        .and(path("/api/v1/repos/example-cid/ghost"))
         .respond_with(ok(404, "error_404.json"))
         .mount(&s)
         .await;
@@ -284,7 +284,7 @@ async fn errors_never_show_the_token() {
 #[tokio::test]
 async fn pull_read_and_close() {
     let (s, r, repo) = server().await;
-    let p = "/api/v1/repos/corbet-cid/demo/pulls";
+    let p = "/api/v1/repos/example-cid/demo/pulls";
     Mock::given(method("GET"))
         .and(path(format!("{p}/3")))
         .respond_with(ok(200, "pull_get.json"))
