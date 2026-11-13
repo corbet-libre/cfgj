@@ -337,6 +337,10 @@ pub struct PullInfo {
     pub state: String,
     pub merged: bool,
     pub head_sha: Option<String>,
+    /// The source branch name.
+    pub head_ref: String,
+    /// The base branch name.
+    pub base_ref: String,
 }
 
 impl ForgejoRelay {
@@ -361,6 +365,16 @@ impl ForgejoRelay {
                 }
                 .to_string(),
                 merged: p.merged.unwrap_or(false),
+                head_ref: p
+                    .head
+                    .as_ref()
+                    .and_then(|h| h.r#ref.clone())
+                    .unwrap_or_default(),
+                base_ref: p
+                    .base
+                    .as_ref()
+                    .and_then(|b| b.r#ref.clone())
+                    .unwrap_or_default(),
                 head_sha: p.head.and_then(|h| h.sha),
             })),
             Err(e) if gone(&e) => Ok(None),
