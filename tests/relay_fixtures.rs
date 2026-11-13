@@ -138,5 +138,5 @@ async fn the_token_is_never_printed() {
         .await;
     let e = r.issue_create(&repo, "t", "b").await.unwrap_err();
     let shown = format!("{e} {e:?}");
-    assert!(matches!(e, Error::Api(_)) && !shown.contains(TOKEN));
+    assert!(matches!(e, Error::Api(_) | Error::Http { .. }) && !shown.contains(TOKEN));
 }

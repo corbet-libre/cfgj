@@ -210,7 +210,7 @@ dependencies = [
 [[package]]
 name = "cfrg"
 version = "0.1.0"
-source = "git+https://git.corbet.ch/corbet-cid/cfrg?rev=7304bed34c1d8f25ed77c0687ac68b15e17eefc4#7304bed34c1d8f25ed77c0687ac68b15e17eefc4"
+source = "git+https://git.corbet.ch/corbet-cid/cfrg?rev=e4d1afbde902928f576cdba590bbf63d6c3cc4d3#e4d1afbde902928f576cdba590bbf63d6c3cc4d3"
 dependencies = [
  "clap",
  "cqlt",

@@ -19,8 +19,20 @@ pub const NOTICE_LABEL: &str = "contribution";
 pub enum Error {
     /// An argument failed validation before any request was made.
     Invalid(String),
-    /// The request failed. The text never contains the token.
+    /// The request failed before or without an HTTP answer. The text never contains the token.
     Api(String),
+    /// Forgejo answered with this status. The text never contains the token.
+    Http { status: u16, message: String },
+}
+
+impl Error {
+    /// The HTTP status of the answer, when there was one.
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Error::Http { status, .. } => Some(*status),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Error {
@@ -28,13 +40,35 @@ impl fmt::Display for Error {
         match self {
             Error::Invalid(m) => write!(f, "invalid argument: {m}"),
             Error::Api(m) => write!(f, "forgejo api: {m}"),
+            Error::Http { status, message } => write!(f, "forgejo api: {message} ({status})"),
         }
     }
 }
 impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
 
-fn api(e: impl std::error::Error) -> Error {
+/// Like [`api`], but keeps the HTTP status when the client reports one.
+pub(crate) fn api_status(e: forgejo_api::ForgejoError) -> Error {
+    use forgejo_api::{ApiErrorKind, ForgejoError};
+    let status = match &e {
+        ForgejoError::UnexpectedStatusCode(code) => Some(code.as_u16()),
+        ForgejoError::ApiError(a) => Some(match a.error_kind() {
+            ApiErrorKind::NotFound { .. } => 404,
+            ApiErrorKind::Forbidden | ApiErrorKind::RepoArchived => 403,
+            ApiErrorKind::Unauthorized => 401,
+            ApiErrorKind::ValidationFailed | ApiErrorKind::InvalidTopics { .. } => 422,
+            ApiErrorKind::Other(code) => code.as_u16(),
+            _ => 400,
+        }),
+        _ => None,
+    };
+    match (status, api(e)) {
+        (Some(status), Error::Api(message)) => Error::Http { status, message },
+        (_, other) => other,
+    }
+}
+
+pub(crate) fn api(e: impl std::error::Error) -> Error {
     // The error text plus its causes; the client never puts a credential in either.
     let mut text = e.to_string();
     let mut cause = e.source();
@@ -67,11 +101,11 @@ impl fmt::Debug for Token {
 /// `owner/name`, validated.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Repo {
-    owner: String,
-    name: String,
+    pub(crate) owner: String,
+    pub(crate) name: String,
 }
 
-fn segment_ok(s: &str) -> bool {
+pub(crate) fn segment_ok(s: &str) -> bool {
     !s.is_empty()
         && s != "."
         && s != ".."
@@ -99,7 +133,7 @@ pub struct Created {
 
 /// The relay's Forgejo driver.
 pub struct ForgejoRelay {
-    client: Forgejo,
+    pub(crate) client: Forgejo,
 }
 
 impl fmt::Debug for ForgejoRelay {

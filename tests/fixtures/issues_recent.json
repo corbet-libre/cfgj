@@ -1,0 +1,2 @@
+[{"id":14,"number":9,"title":"A pull","body":"x","state":"open","html_url":"https://forge.example.org/corbet-cid/demo/pulls/9","user":{"id":3001,"login":"someone"},"labels":[],"assignees":[],"updated_at":"2026-11-13T09:40:00Z","pull_request":{"merged":false}},
+ {"id":15,"number":10,"title":"Relayed","body":"text\n<!-- cforge:marker -->","state":"open","html_url":"https://forge.example.org/corbet-cid/demo/issues/10","user":{"id":3003,"login":"julian-corbet"},"labels":[],"assignees":[],"updated_at":"2026-11-13T09:41:00Z"}]
