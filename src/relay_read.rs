@@ -108,13 +108,30 @@ impl ForgejoRelay {
 
     /// One issue with all its comments in creation order; `None` only on a definitive 404/410.
     pub async fn issue_read(&self, repo: &Repo, number: i64) -> Result<Option<ObjectState>> {
+        self.conversation(repo, number, false).await
+    }
+
+    /// A pull request's title, text, author and comments (the issue side of the number).
+    pub async fn pull_conversation(&self, repo: &Repo, number: i64) -> Result<Option<ObjectState>> {
+        self.conversation(repo, number, true).await
+    }
+
+    async fn conversation(
+        &self,
+        repo: &Repo,
+        number: i64,
+        pull: bool,
+    ) -> Result<Option<ObjectState>> {
         let Some(issue) = self.issue_raw(repo, number).await? else {
             return Ok(None);
         };
-        if issue.pull_request.is_some() {
+        if issue.pull_request.is_some() != pull {
             return Err(Error::Http {
                 status: 422,
-                message: format!("#{number} is a pull request"),
+                message: format!(
+                    "#{number} is {}a pull request",
+                    if pull { "not " } else { "" }
+                ),
             });
         }
         let (_, comments) = match self
