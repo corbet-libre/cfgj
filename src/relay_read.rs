@@ -226,6 +226,7 @@ impl ForgejoRelay {
         }
         if !patch.labels_add.is_empty() {
             let labels: Vec<String> = patch.labels_add.iter().cloned().collect();
+            self.labels_ensure(repo, &labels).await?;
             self.labels_add(repo, number, &labels).await?;
         }
         for label in &patch.labels_remove {
@@ -390,6 +391,46 @@ impl ForgejoRelay {
             )
             .await
             .map_err(api_status)?;
+        Ok(())
+    }
+}
+
+/// The colour of a label the relay creates on demand (neutral grey).
+const NEW_LABEL_COLOR: &str = "#808080";
+
+impl ForgejoRelay {
+    /// Creates the labels that do not exist in the repository yet, with the same name (Forgejo refuses to attach a
+    /// label that does not exist; the router contract is "created on demand").
+    pub async fn labels_ensure(&self, repo: &Repo, names: &[String]) -> Result<()> {
+        let have: Vec<String> = self
+            .client
+            .issue_list_labels(
+                &repo.owner,
+                &repo.name,
+                forgejo_api::structs::IssueListLabelsQuery::default(),
+            )
+            .all()
+            .await
+            .map_err(api_status)?
+            .into_iter()
+            .filter_map(|l| l.name)
+            .collect();
+        for name in names.iter().filter(|n| !have.contains(n)) {
+            self.client
+                .issue_create_label(
+                    &repo.owner,
+                    &repo.name,
+                    forgejo_api::structs::CreateLabelOption {
+                        color: NEW_LABEL_COLOR.into(),
+                        description: None,
+                        exclusive: None,
+                        is_archived: None,
+                        name: name.clone(),
+                    },
+                )
+                .await
+                .map_err(api_status)?;
+        }
         Ok(())
     }
 }

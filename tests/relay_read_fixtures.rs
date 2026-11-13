@@ -98,6 +98,23 @@ async fn edit_sends_the_state_and_label_changes() {
         .expect(1)
         .mount(&s)
         .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/repos/corbet-cid/demo/labels"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("x-total-count", "1")
+                .set_body_json(json!([{"id": 9, "name": "other"}])),
+        )
+        .expect(1)
+        .mount(&s)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/repos/corbet-cid/demo/labels"))
+        .and(body_partial_json(json!({"name": "bug"})))
+        .respond_with(ResponseTemplate::new(201).set_body_json(json!({"id": 10, "name": "bug"})))
+        .expect(1)
+        .mount(&s)
+        .await;
     Mock::given(method("POST"))
         .and(path(format!("{I5}/labels")))
         .and(body_partial_json(json!({"labels": ["bug"]})))
