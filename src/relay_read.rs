@@ -326,3 +326,70 @@ impl ForgejoRelay {
         }
     }
 }
+
+/// A pull request as the head flow needs it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PullInfo {
+    pub number: i64,
+    pub html_url: String,
+    /// `open` or `closed`.
+    pub state: String,
+    pub merged: bool,
+    pub head_sha: Option<String>,
+}
+
+impl ForgejoRelay {
+    /// One pull request: state, merged flag and head sha; `None` on a definitive 404/410.
+    pub async fn pull_read(&self, repo: &Repo, number: i64) -> Result<Option<PullInfo>> {
+        match self
+            .client
+            .repo_get_pull_request(&repo.owner, &repo.name, number)
+            .await
+            .map_err(api_status)
+        {
+            Ok(p) => Ok(Some(PullInfo {
+                number: p.number.unwrap_or(number),
+                html_url: p
+                    .html_url
+                    .as_ref()
+                    .map(|u| u.to_string())
+                    .unwrap_or_default(),
+                state: match p.state {
+                    Some(StateType::Closed) => "closed",
+                    _ => "open",
+                }
+                .to_string(),
+                merged: p.merged.unwrap_or(false),
+                head_sha: p.head.and_then(|h| h.sha),
+            })),
+            Err(e) if gone(&e) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Closes a pull request without merging it.
+    pub async fn pull_close(&self, repo: &Repo, number: i64) -> Result<()> {
+        self.client
+            .repo_edit_pull_request(
+                &repo.owner,
+                &repo.name,
+                number,
+                forgejo_api::structs::EditPullRequestOption {
+                    allow_maintainer_edit: None,
+                    assignee: None,
+                    assignees: None,
+                    base: None,
+                    body: None,
+                    due_date: None,
+                    labels: None,
+                    milestone: None,
+                    state: Some("closed".into()),
+                    title: None,
+                    unset_due_date: None,
+                },
+            )
+            .await
+            .map_err(api_status)?;
+        Ok(())
+    }
+}

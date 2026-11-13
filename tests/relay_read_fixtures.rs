@@ -263,3 +263,40 @@ async fn errors_never_show_the_token() {
     let e = r.issue_read(&repo, 5).await.unwrap_err();
     assert!(!format!("{e} {e:?} {r:?}").contains(TOKEN));
 }
+
+#[tokio::test]
+async fn pull_read_and_close() {
+    let (s, r, repo) = server().await;
+    let p = "/api/v1/repos/corbet-cid/demo/pulls";
+    Mock::given(method("GET"))
+        .and(path(format!("{p}/3")))
+        .respond_with(ok(200, "pull_get.json"))
+        .mount(&s)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(format!("{p}/4")))
+        .respond_with(ok(404, "error_404.json"))
+        .mount(&s)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(format!("{p}/5")))
+        .respond_with(ok(403, "error_403.json"))
+        .mount(&s)
+        .await;
+    let got = r.pull_read(&repo, 3).await.unwrap().expect("found");
+    assert_eq!((got.state.as_str(), got.merged), ("closed", true));
+    assert_eq!(
+        got.head_sha.as_deref(),
+        Some("aa218f56b14c9653891f9e74264a383fa43fefbd")
+    );
+    assert!(r.pull_read(&repo, 4).await.unwrap().is_none());
+    assert_eq!(r.pull_read(&repo, 5).await.unwrap_err().status(), Some(403));
+    Mock::given(method("PATCH"))
+        .and(path(format!("{p}/3")))
+        .and(body_partial_json(json!({"state": "closed"})))
+        .respond_with(ok(201, "pull_get.json"))
+        .expect(1)
+        .mount(&s)
+        .await;
+    r.pull_close(&repo, 3).await.unwrap();
+}
