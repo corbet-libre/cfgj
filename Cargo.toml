@@ -7,8 +7,8 @@ description = "Forgejo adapter for cfrg: roles, grants, status, evidence, profil
 repository = "https://git.corbet.ch/corbet-libre/cfgj.git"
 
 [dependencies]
-cfrg = { git = "https://git.corbet.ch/corbet-cid/cfrg", rev = "e4d1afbde902928f576cdba590bbf63d6c3cc4d3" }
-cqlt = { git = "https://git.corbet.ch/corbet-cid/cqlt", rev = "0849b9721947eac943e121204a02129b6dd4bedd" }
+cfrg = { git = "https://git.corbet.ch/corbet-cid/cfrg", rev = "bbbe325cfd17dd08a8ba272aef95ebd5180b9511" }
+cqlt = { git = "https://git.corbet.ch/corbet-cid/cqlt", rev = "9ce9cb95c5ea2688d7e6f0859d548bab047781dd" }
 forgejo-api = "0.12.0"
 serde_json = "1"
 
